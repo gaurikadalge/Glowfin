@@ -118,6 +118,27 @@ def test_an_ambiguous_name_asks_for_an_id(tmp_path: Path) -> None:
         engine_for(state, tmp_path).find(state, "one")  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("target", ["https://github.com/ann/api", "ann/api", "api"])
+def test_index_repository_lists_matching_ids_when_ambiguous(tmp_path: Path, target: str) -> None:
+    import subprocess
+
+    def cloned(folder_name: str, repo_id: str) -> RepoRecord:
+        folder = tmp_path / folder_name
+        folder.mkdir()
+        subprocess.check_call(["git", "init", "-q", str(folder)])
+        subprocess.check_call(
+            ["git", "-C", str(folder), "remote", "add", "origin", "https://github.com/ann/api.git"]
+        )
+        return RepoRecord(id=repo_id, name="api", source=str(folder), status="ready")
+
+    one = cloned("api1", "11111111-aaaa-0000")
+    two = cloned("api2", "22222222-bbbb-0000")
+    state = FakeState(FakeMetadata([one, two]))
+    tools = Tools(engine_for(state, tmp_path))
+    with pytest.raises(ToolError, match=r"Name one by its id:.*11111111.*22222222"):
+        tools._source(state, target)  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize(
     ("status", "message"),
     [("indexing", "still being indexed"), ("error", r"Indexing alpha failed \(disk full\)")],

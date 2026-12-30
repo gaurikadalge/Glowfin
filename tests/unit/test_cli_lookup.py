@@ -179,3 +179,37 @@ def test_indexable_offers_the_git_checkout_or_a_safe_url(tmp_path: Path) -> None
     assert indexable("https://github.com/acme/api", tmp_path) == "https://github.com/acme/api"
     assert indexable("file:///etc", tmp_path) is None
     assert indexable("some-name", tmp_path) is None
+
+
+@pytest.mark.parametrize("target", ["https://github.com/ann/api", "ann/api", "api"])
+def test_index_target_lists_matching_ids_when_ambiguous(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str
+) -> None:
+    import io
+    from types import SimpleNamespace
+
+    import typer
+    from rich.console import Console
+
+    from glowfin.cli import _common
+    from glowfin.cli import repos as cli_repos
+
+    first = _cloned(tmp_path, "11111111-aaaa-0000", "https://github.com/ann/api.git")
+    second = _cloned(tmp_path, "22222222-bbbb-0000", "https://github.com/ann/api.git")
+    first = RepoRecord(id=first.id, name="api", source=first.source, status="ready")
+    second = RepoRecord(id=second.id, name="api", source=second.source, status="ready")
+    state = SimpleNamespace(
+        metadata=SimpleNamespace(list_repos=lambda: [first, second]),
+        data_dir=tmp_path / "data",
+    )
+    buf = io.StringIO()
+    monkeypatch.setattr(_common, "err", Console(file=buf, no_color=True, width=200))
+
+    with pytest.raises(typer.Exit) as raised:
+        cli_repos.index_target(state, target)  # type: ignore[arg-type]
+
+    assert raised.value.exit_code == 2
+    output = buf.getvalue()
+    assert "Name one by its id:" in output
+    assert "11111111" in output
+    assert "22222222" in output
