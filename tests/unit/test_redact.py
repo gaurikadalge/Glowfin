@@ -67,10 +67,36 @@ HEX = "9f86d081884c7d65" + "9a2feaa0c55ad015"
         'os.getenv("API_KEY", "{}")',
         '<add key="ApiKey" value="{}"/>',
         "<password>{}</password>",
+        'let password: Option<&str> = Some("{}");',
+        'let password = String::from("{}");',
+        'let password = r#"{}"#;',
+        'string password = @"{}";',
+        'string password = $"{}";',
+        '"password" to "{}"',
+        'Optional<String> password = Optional.of("{}");',
+        'let password = #"{}"#',
+        'let password = Some "{}"',
+        'let password = Some(r#"{}"#);',
+        'string password = @$"{}";',
     ],
 )
 def test_every_way_of_writing_a_secret_is_masked(line: str, value: str) -> None:
     assert redact_text(line.format(value)) == line.format(MASK)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'let password = env::var("DATABASE_PASSWORD");',
+        f'let password = env::var("{VALUE}");',
+        f'let password = std::env::var("{VALUE}");',
+        f'let password = get_secret("{VALUE}");',
+        'let password = Some("your-secret-key-here");',
+        f'let token_url = Some("{VALUE}");',
+    ],
+)
+def test_non_secret_wrappers_and_names_stay_readable(code: str) -> None:
+    assert redact_text(code) == code
 
 
 @pytest.mark.parametrize(

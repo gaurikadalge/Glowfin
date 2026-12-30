@@ -60,14 +60,22 @@ _DESCRIBES = re.compile(
     re.IGNORECASE,
 )
 _QUOTED = r"""(?P<quote>["'`])(?P<value>[^"'`\s]{16,})(?P=quote)"""
+_WRAPPERS = (
+    r"(?:Some(?:\(\s*|\s+)"
+    r"|String::from\(\s*"
+    r"|Optional\.of(?:Nullable)?\(\s*"
+    r"|new\s+\w+\(\s*)"
+)
+_STRING_PREFIX = r"(?:r\#+|[bru]|[@$\#]+)"
 _SECRET_LITERAL = re.compile(
     rf"""
     (?P<head>(?<![\w.-])(?P<name>{_NAME})
       (?:
         ["']?\]?\s*                                      # "api_key": / config["api_key"] =
         (?::\s*[&*\w][\w.&*<>\[\], |]*?|\s[*\w][\w.*\[\]]*)?   # a type: `: str`, ` string`
-        \s*(?:=>|:=|=|:)\s*(?:[bru]|new\s+\w+\()?
+        \s*(?:=>|:=|=|:)\s*{_WRAPPERS}?{_STRING_PREFIX}?
       | ["']\s*,\s*                                      # getenv("API_KEY", "...")
+      | ["']\s+to\s+                                     # "password" to "..." (Kotlin)
       | ["']\s+value\s*=\s*                              # <add key="ApiKey" value="..."/>
       )
     )
