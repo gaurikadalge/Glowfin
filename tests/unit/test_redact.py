@@ -79,6 +79,14 @@ HEX = "9f86d081884c7d65" + "9a2feaa0c55ad015"
         'let password = Some(r#"{}"#);',
         'let password = Some(String::from("{}"));',
         'string password = @$"{}";',
+        'const PASSWORD: &\'static str = "{}";',
+        'let password: Option<&\'static str> = Some("{}");',
+        'let password = br"{}";',
+        'let password = br#"{}"#;',
+        'map.insert("password", String::from("{}"));',
+        'var password: String? = "{}";',
+        'password = rb"{}";',
+        '{{ "Password", @"{}" }}',
     ],
 )
 def test_every_way_of_writing_a_secret_is_masked(line: str, value: str) -> None:
@@ -94,6 +102,7 @@ def test_every_way_of_writing_a_secret_is_masked(line: str, value: str) -> None:
         f'let password = get_secret("{VALUE}");',
         'let password = Some("your-secret-key-here");',
         f'let token_url = Some("{VALUE}");',
+        "let token: &'a str = parts.next().unwrap();",
     ],
 )
 def test_non_secret_wrappers_and_names_stay_readable(code: str) -> None:

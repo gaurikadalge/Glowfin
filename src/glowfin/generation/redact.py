@@ -66,15 +66,16 @@ _WRAPPERS = (
     r"|Optional\.of(?:Nullable)?\(\s*"
     r"|new\s+\w+\(\s*)"
 )
-_STRING_PREFIX = r"(?:r\#+|[bru]|[@$\#]+)"
+_STRING_PREFIX = r"(?:(?:br|rb|r)\#+|br|rb|[bru]|[@$\#]+)"
+_VALUE_PREFIX = rf"{_WRAPPERS}{{0,3}}{_STRING_PREFIX}?"
 _SECRET_LITERAL = re.compile(
     rf"""
     (?P<head>(?<![\w.-])(?P<name>{_NAME})
       (?:
         ["']?\]?\s*                                      # "api_key": / config["api_key"] =
-        (?::\s*[&*\w][\w.&*<>\[\], |]*?|\s[*\w][\w.*\[\]]*)?   # a type: `: str`, ` string`
-        \s*(?:=>|:=|=|:)\s*{_WRAPPERS}{{0,3}}{_STRING_PREFIX}?
-      | ["']\s*,\s*                                      # getenv("API_KEY", "...")
+        (?::\s*[&*\w][\w.&*<>\[\], |'?]*?|\s[*\w][\w.*\[\]?]*)?   # a type: `: str`, ` string`
+        \s*(?:=>|:=|=|:)\s*{_VALUE_PREFIX}
+      | ["']\s*,\s*{_VALUE_PREFIX}                       # getenv("API_KEY", "...")
       | ["']\s+to\s+                                     # "password" to "..." (Kotlin)
       | ["']\s+value\s*=\s*                              # <add key="ApiKey" value="..."/>
       )
