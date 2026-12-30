@@ -77,6 +77,7 @@ HEX = "9f86d081884c7d65" + "9a2feaa0c55ad015"
         'let password = #"{}"#',
         'let password = Some "{}"',
         'let password = Some(r#"{}"#);',
+        'let password = Some(String::from("{}"));',
         'string password = @$"{}";',
     ],
 )
@@ -132,6 +133,7 @@ def test_unquoted_values_are_masked_where_values_are_not_quoted() -> None:
         'secretAnnotation = "runtime.cluster.x-k8s.io/inject-ca-from-secret"',
         'password_url = "https://accounts.example.com/Reset1/password"',
         'token = f"{prefix}-{user_id}-{expires_at}"',
+        'string token = $"{user.Id}:{DateTime.UtcNow.Ticks}";',
         "curl ftp://user:passwd@files.internal/README",
         "https://name:aB3dE5fG7h@example.com/path",
         "postgres://${DB_USER}:${DB_PASSWORD}@db/app",
