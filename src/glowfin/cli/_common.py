@@ -94,6 +94,18 @@ def interactive() -> bool:
     return sys.stdin.isatty() and sys.stderr.isatty()
 
 
+def match_or_exit(repos: list[RepoRecord], target: str | None, cwd: Path) -> RepoRecord | None:
+    """:func:`match_repo`, but when several repositories match, lists them with their ids and
+    exits."""
+    try:
+        return match_repo(repos, target, cwd)
+    except AmbiguousRepoError as exc:
+        err.print(f"[red]{escape(str(exc))}[/red] Name one by its id:")
+        for repo in exc.matches:
+            err.print(f"  {repo.id[:8]}  {escape(repo.name)}  {escape(display_path(repo.source))}")
+        raise typer.Exit(2) from None
+
+
 def resolve_repo(
     target: str | None,
     metadata: MetadataStore | None = None,
@@ -108,13 +120,7 @@ def resolve_repo(
     metadata = metadata or metadata_store()
     repos = metadata.list_repos()
     cwd = Path.cwd()
-    try:
-        found = match_repo(repos, target, cwd)
-    except AmbiguousRepoError as exc:
-        err.print(f"[red]{escape(str(exc))}[/red] Name one by its id:")
-        for repo in exc.matches:
-            err.print(f"  {repo.id[:8]}  {escape(repo.name)}  {escape(display_path(repo.source))}")
-        raise typer.Exit(2) from None
+    found = match_or_exit(repos, target, cwd)
     if found is not None:
         return found
     candidate = indexable(target, cwd)

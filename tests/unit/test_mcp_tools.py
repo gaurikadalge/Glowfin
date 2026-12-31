@@ -118,6 +118,27 @@ def test_an_ambiguous_name_asks_for_an_id(tmp_path: Path) -> None:
         engine_for(state, tmp_path).find(state, "one")  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("target", ["https://github.com/ann/api", "ann/api", "api"])
+async def test_indexing_an_ambiguous_repository_asks_for_an_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str
+) -> None:
+    from glowfin.storage import lookup
+
+    monkeypatch.setattr(lookup, "_repo_web_key", lambda repo: "github.com/ann/api")
+    monkeypatch.setattr(lookup, "_repo_web_port", lambda repo: None)
+    monkeypatch.chdir(tmp_path)
+    records = [
+        RepoRecord(id=letter * 40, name="api", source=str(tmp_path / letter), status="ready")
+        for letter in "ab"
+    ]
+    tools = Tools(engine_for(FakeState(FakeMetadata(records)), tmp_path))
+    with pytest.raises(ToolError) as raised:
+        await tools.index_repository({"path": target}, no_progress())
+    assert str(raised.value) == (
+        f"{target!r} matches 2 repositories. Name one by its id: api (aaaaaaaa), api (bbbbbbbb)."
+    )
+
+
 @pytest.mark.parametrize(
     ("status", "message"),
     [("indexing", "still being indexed"), ("error", r"Indexing alpha failed \(disk full\)")],
